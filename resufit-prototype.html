@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ResuFit — 프로토타입</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #0f0f13; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 32px 16px; }
+
+  /* 상단 네비 */
+  .nav { display: flex; gap: 8px; margin-bottom: 32px; flex-wrap: wrap; justify-content: center; }
+  .nav-btn { padding: 8px 18px; border-radius: 20px; border: 1.5px solid #333; background: transparent; color: #888; cursor: pointer; font-size: 13px; transition: all .2s; }
+  .nav-btn.active { background: #6c5ce7; border-color: #6c5ce7; color: #fff; }
+  .nav-btn:hover:not(.active) { border-color: #6c5ce7; color: #ccc; }
+
+  /* 폰 프레임 */
+  .phone-wrap { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+  .phone { width: 375px; min-height: 812px; background: #1a1a2e; border-radius: 44px; border: 2px solid #2a2a3e; overflow: hidden; position: relative; box-shadow: 0 32px 80px rgba(0,0,0,.6); display: none; flex-direction: column; }
+  .phone.active { display: flex; }
+
+  /* 상태바 */
+  .statusbar { height: 44px; background: inherit; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; flex-shrink: 0; }
+  .statusbar .time { font-size: 15px; font-weight: 600; color: #fff; }
+  .statusbar .icons { display: flex; gap: 6px; align-items: center; }
+  .statusbar .icons span { font-size: 12px; color: #fff; }
+
+  /* 화면 콘텐츠 공통 */
+  .screen { flex: 1; overflow-y: auto; padding: 0 24px 40px; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+
+  /* ─────────────────────────────── 화면 1: 온보딩 ─── */
+  .onboarding-hero { text-align: center; padding: 48px 0 32px; }
+  .logo { font-size: 28px; font-weight: 800; color: #fff; letter-spacing: -1px; }
+  .logo span { color: #6c5ce7; }
+  .tagline { font-size: 14px; color: #888; margin-top: 8px; }
+
+  .feature-cards { display: flex; flex-direction: column; gap: 12px; margin: 28px 0; }
+  .feature-card { background: #16213e; border-radius: 16px; padding: 18px; display: flex; align-items: center; gap: 16px; border: 1px solid #2a2a3e; }
+  .feature-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .feature-icon.purple { background: rgba(108,92,231,.2); }
+  .feature-icon.pink { background: rgba(232,67,147,.2); }
+  .feature-icon.blue { background: rgba(9,132,227,.2); }
+  .feature-title { font-size: 14px; font-weight: 700; color: #fff; }
+  .feature-desc { font-size: 12px; color: #666; margin-top: 3px; line-height: 1.5; }
+
+  .cta-btn { width: 100%; padding: 18px; border-radius: 16px; background: linear-gradient(135deg, #6c5ce7, #a29bfe); border: none; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  .login-link { text-align: center; margin-top: 14px; font-size: 13px; color: #555; }
+  .login-link a { color: #a29bfe; text-decoration: none; }
+
+  /* ─────────────────────────────── 화면 2: 프로필 입력 ─── */
+  .screen-header { padding: 20px 0 16px; display: flex; align-items: center; gap: 12px; }
+  .back-btn { width: 36px; height: 36px; border-radius: 10px; background: #16213e; border: none; color: #fff; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .screen-title { font-size: 18px; font-weight: 700; color: #fff; }
+
+  .progress-bar { height: 4px; background: #2a2a3e; border-radius: 2px; margin-bottom: 24px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #6c5ce7, #a29bfe); border-radius: 2px; }
+
+  .step-label { font-size: 12px; color: #6c5ce7; font-weight: 600; margin-bottom: 6px; }
+  .section-title { font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+  .section-sub { font-size: 13px; color: #666; margin-bottom: 24px; line-height: 1.5; }
+
+  .input-group { margin-bottom: 16px; }
+  .input-label { font-size: 12px; color: #888; margin-bottom: 6px; display: block; }
+  .input-field { width: 100%; background: #16213e; border: 1.5px solid #2a2a3e; border-radius: 12px; padding: 14px 16px; color: #fff; font-size: 14px; outline: none; }
+  .input-field::placeholder { color: #444; }
+  .input-field:focus { border-color: #6c5ce7; }
+  .input-field.textarea { min-height: 90px; resize: none; }
+
+  .ai-hint { background: rgba(108,92,231,.1); border: 1px solid rgba(108,92,231,.3); border-radius: 12px; padding: 12px 14px; margin-top: 8px; display: flex; gap: 10px; align-items: flex-start; }
+  .ai-hint-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .ai-hint-text { font-size: 12px; color: #a29bfe; line-height: 1.6; }
+
+  .add-btn { width: 100%; padding: 14px; border-radius: 12px; background: transparent; border: 1.5px dashed #2a2a3e; color: #666; font-size: 14px; cursor: pointer; margin-top: 4px; }
+
+  .next-btn { width: 100%; padding: 18px; border-radius: 16px; background: linear-gradient(135deg, #6c5ce7, #a29bfe); border: none; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 24px; }
+
+  /* ─────────────────────────────── 화면 3: 공고 입력 ─── */
+  .jd-input-area { background: #16213e; border: 1.5px solid #2a2a3e; border-radius: 16px; padding: 16px; min-height: 180px; margin-bottom: 16px; position: relative; }
+  .jd-placeholder { color: #444; font-size: 13px; line-height: 1.8; }
+  .jd-placeholder strong { color: #666; }
+
+  .or-divider { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
+  .or-divider::before, .or-divider::after { content: ''; flex: 1; height: 1px; background: #2a2a3e; }
+  .or-divider span { color: #555; font-size: 12px; }
+
+  .url-input-wrap { position: relative; }
+  .url-input-wrap .input-field { padding-right: 80px; }
+  .url-paste-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: #6c5ce7; border: none; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 12px; cursor: pointer; font-weight: 600; }
+
+  .platform-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .chip { padding: 8px 14px; border-radius: 20px; background: #16213e; border: 1px solid #2a2a3e; color: #888; font-size: 12px; cursor: pointer; }
+  .chip.selected { background: rgba(108,92,231,.2); border-color: #6c5ce7; color: #a29bfe; }
+
+  .analyze-btn { width: 100%; padding: 18px; border-radius: 16px; background: linear-gradient(135deg, #6c5ce7, #a29bfe); border: none; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+  /* ─────────────────────────────── 화면 4: 이력서 결과 ─── */
+  .score-card { background: linear-gradient(135deg, #1a1a2e, #16213e); border: 1px solid #2a2a3e; border-radius: 20px; padding: 20px; margin-bottom: 20px; }
+  .score-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .score-label { font-size: 13px; color: #888; }
+  .score-number { font-size: 36px; font-weight: 800; color: #6c5ce7; }
+  .score-number span { font-size: 16px; color: #555; }
+
+  .score-bars { display: flex; flex-direction: column; gap: 10px; }
+  .score-bar-item { display: flex; align-items: center; gap: 10px; }
+  .score-bar-label { font-size: 12px; color: #888; width: 72px; flex-shrink: 0; }
+  .score-bar-track { flex: 1; height: 6px; background: #2a2a3e; border-radius: 3px; }
+  .score-bar-fill { height: 100%; border-radius: 3px; }
+  .score-bar-val { font-size: 12px; color: #aaa; width: 30px; text-align: right; flex-shrink: 0; }
+
+  .keyword-section { margin-bottom: 20px; }
+  .keyword-title { font-size: 13px; color: #888; margin-bottom: 10px; }
+  .keyword-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .keyword-chip { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .keyword-chip.match { background: rgba(0,184,148,.15); color: #00b894; border: 1px solid rgba(0,184,148,.3); }
+  .keyword-chip.partial { background: rgba(253,203,110,.1); color: #fdcb6e; border: 1px solid rgba(253,203,110,.3); }
+  .keyword-chip.missing { background: rgba(255,118,117,.1); color: #ff7675; border: 1px solid rgba(255,118,117,.3); }
+
+  .resume-preview { background: #fff; border-radius: 16px; padding: 20px; color: #222; }
+  .resume-name { font-size: 20px; font-weight: 800; margin-bottom: 2px; }
+  .resume-contact { font-size: 11px; color: #888; margin-bottom: 14px; }
+  .resume-section { margin-bottom: 14px; }
+  .resume-section-title { font-size: 11px; font-weight: 700; color: #6c5ce7; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #eee; padding-bottom: 4px; margin-bottom: 8px; }
+  .resume-item-title { font-size: 13px; font-weight: 700; color: #222; }
+  .resume-item-sub { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .resume-bullet { font-size: 11px; color: #444; line-height: 1.7; padding-left: 12px; position: relative; }
+  .resume-bullet::before { content: '•'; position: absolute; left: 0; color: #6c5ce7; }
+  .highlight { background: rgba(108,92,231,.12); color: #6c5ce7; padding: 0 2px; border-radius: 3px; }
+
+  .action-row { display: flex; gap: 10px; margin-top: 16px; }
+  .action-btn { flex: 1; padding: 14px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; }
+  .action-btn.primary { background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: #fff; }
+  .action-btn.secondary { background: #16213e; color: #aaa; border: 1px solid #2a2a3e; }
+
+  /* ─────────────────────────────── 화면 5: 버전 관리 ─── */
+  .version-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-top: 20px; }
+  .version-header-title { font-size: 22px; font-weight: 800; color: #fff; }
+  .new-btn { background: #6c5ce7; border: none; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+  .version-cards { display: flex; flex-direction: column; gap: 12px; }
+  .version-card { background: #16213e; border: 1px solid #2a2a3e; border-radius: 16px; padding: 16px; cursor: pointer; transition: border-color .2s; }
+  .version-card:hover { border-color: #6c5ce7; }
+  .version-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .version-company { font-size: 15px; font-weight: 700; color: #fff; }
+  .version-role { font-size: 12px; color: #888; margin-top: 2px; }
+  .version-score-badge { background: rgba(108,92,231,.2); color: #a29bfe; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  .version-score-badge.high { background: rgba(0,184,148,.15); color: #00b894; }
+  .version-score-badge.mid { background: rgba(253,203,110,.1); color: #fdcb6e; }
+  .version-date { font-size: 11px; color: #555; }
+  .version-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .version-tag { font-size: 11px; color: #666; background: #0f0f20; padding: 3px 8px; border-radius: 6px; }
+
+  .bottom-nav { display: flex; justify-content: space-around; padding: 12px 0 4px; border-top: 1px solid #2a2a3e; flex-shrink: 0; }
+  .bottom-nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; opacity: .4; }
+  .bottom-nav-item.active { opacity: 1; }
+  .bottom-nav-item span { font-size: 18px; }
+  .bottom-nav-item p { font-size: 10px; color: #888; }
+  .bottom-nav-item.active p { color: #6c5ce7; }
+
+  /* 데스크탑용 레이아웃 힌트 */
+  .screen-hint { text-align: center; color: #444; font-size: 12px; margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<!-- 화면 선택 네비 -->
+<div class="nav">
+  <button class="nav-btn active" onclick="show(0)">① 온보딩</button>
+  <button class="nav-btn" onclick="show(1)">② 프로필 입력</button>
+  <button class="nav-btn" onclick="show(2)">③ 공고 입력</button>
+  <button class="nav-btn" onclick="show(3)">④ 이력서 결과</button>
+  <button class="nav-btn" onclick="show(4)">⑤ 버전 관리</button>
+</div>
+
+<div class="phone-wrap">
+
+  <!-- ━━━━━━━━━━ 화면 1: 온보딩 ━━━━━━━━━━ -->
+  <div class="phone active" id="screen-0">
+    <div class="statusbar">
+      <span class="time">9:41</span>
+      <div class="icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div>
+    </div>
+    <div class="screen">
+      <div class="onboarding-hero">
+        <div class="logo">Resu<span>Fit</span></div>
+        <div class="tagline">나의 경력, 공고에 맞게 자동 최적화</div>
+      </div>
+
+      <div class="feature-cards">
+        <div class="feature-card">
+          <div class="feature-icon purple">📝</div>
+          <div>
+            <div class="feature-title">마스터 프로필 한 번만</div>
+            <div class="feature-desc">경력을 한 번 입력하면 모든 공고에<br>재활용됩니다.</div>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon pink">🎯</div>
+          <div>
+            <div class="feature-title">공고 맞춤 자동 생성</div>
+            <div class="feature-desc">JD를 붙여넣으면 AI가 10초 만에<br>최적화된 이력서를 만들어줍니다.</div>
+          </div>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon blue">📊</div>
+          <div>
+            <div class="feature-title">적합도 점수 확인</div>
+            <div class="feature-desc">키워드 매칭률과 ATS 통과 가능성을<br>점수로 확인하세요.</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="cta-btn" onclick="show(1)">무료로 시작하기 →</button>
+      <div class="login-link">이미 계정이 있으신가요? <a href="#">로그인</a></div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━ 화면 2: 프로필 입력 ━━━━━━━━━━ -->
+  <div class="phone" id="screen-1">
+    <div class="statusbar">
+      <span class="time">9:42</span>
+      <div class="icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div>
+    </div>
+    <div class="screen">
+      <div class="screen-header">
+        <button class="back-btn" onclick="show(0)">←</button>
+        <span class="screen-title">기본 프로필 작성</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:33%"></div></div>
+
+      <div class="step-label">STEP 1 / 3 — 경력 입력</div>
+      <div class="section-title">어떤 일을 했나요?</div>
+      <div class="section-sub">단편적인 메모도 괜찮아요.<br>AI가 임팩트 있는 문장으로 바꿔드려요.</div>
+
+      <div class="input-group">
+        <label class="input-label">회사명</label>
+        <input class="input-field" placeholder="예) 카카오, 스타트업 ABC" />
+      </div>
+      <div class="input-group">
+        <label class="input-label">직책 / 직무</label>
+        <input class="input-field" placeholder="예) 백엔드 개발자 인턴" />
+      </div>
+      <div class="input-group">
+        <label class="input-label">담당 업무 (자유롭게 메모)</label>
+        <textarea class="input-field textarea" placeholder="예) 결제 API 만들었고, 속도 느려서 캐싱 적용했음. 팀 3명이랑 같이 함"></textarea>
+      </div>
+
+      <div class="ai-hint">
+        <span class="ai-hint-icon">✨</span>
+        <div class="ai-hint-text">
+          AI 변환 예시: "결제 API 설계 및 Redis 캐싱 적용으로 응답속도 <strong>40% 개선</strong>, 3인 팀 협업 주도"
+        </div>
+      </div>
+
+      <button class="add-btn">+ 경력 추가</button>
+      <button class="next-btn" onclick="show(2)">다음 단계 →</button>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━ 화면 3: 공고 입력 ━━━━━━━━━━ -->
+  <div class="phone" id="screen-2">
+    <div class="statusbar">
+      <span class="time">9:45</span>
+      <div class="icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div>
+    </div>
+    <div class="screen">
+      <div class="screen-header">
+        <button class="back-btn" onclick="show(1)">←</button>
+        <span class="screen-title">채용공고 입력</span>
+      </div>
+
+      <div class="section-title" style="margin-bottom:6px">어느 공고에 지원하세요?</div>
+      <div class="section-sub">JD 텍스트를 붙여넣거나 URL을 입력하세요.</div>
+
+      <div class="jd-input-area">
+        <div class="jd-placeholder">
+          <strong>채용 공고 내용을 여기에 붙여넣으세요</strong><br><br>
+          예시:<br>
+          • Python/Django 백엔드 개발 경험 3년 이상<br>
+          • MSA 환경 경험 우대<br>
+          • 데이터 파이프라인 구축 경험<br>
+          • 자기주도적으로 일하는 분...
+        </div>
+      </div>
+
+      <div class="or-divider"><span>또는 URL로 가져오기</span></div>
+
+      <div class="url-input-wrap">
+        <input class="input-field" placeholder="https://www.wanted.co.kr/..." />
+        <button class="url-paste-btn">가져오기</button>
+      </div>
+
+      <div style="margin-top:20px">
+        <div class="input-label">빠른 선택 — 플랫폼</div>
+        <div class="platform-chips">
+          <div class="chip selected">원티드</div>
+          <div class="chip">잡플래닛</div>
+          <div class="chip">링크드인</div>
+          <div class="chip">사람인</div>
+          <div class="chip">직접 입력</div>
+        </div>
+      </div>
+
+      <button class="analyze-btn" onclick="show(3)">
+        <span>✨</span> AI 이력서 생성하기
+      </button>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━ 화면 4: 이력서 결과 ━━━━━━━━━━ -->
+  <div class="phone" id="screen-3">
+    <div class="statusbar">
+      <span class="time">9:46</span>
+      <div class="icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div>
+    </div>
+    <div class="screen">
+      <div class="screen-header">
+        <button class="back-btn" onclick="show(2)">←</button>
+        <span class="screen-title">이력서 결과</span>
+      </div>
+
+      <!-- 점수 카드 -->
+      <div class="score-card">
+        <div class="score-top">
+          <div>
+            <div class="score-label">공고 적합도</div>
+            <div class="score-number">87<span>/100</span></div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:11px;color:#888;">카카오 데이터 애널리스트</div>
+            <div style="font-size:11px;color:#00b894;margin-top:4px;">● ATS 통과 가능성 높음</div>
+          </div>
+        </div>
+        <div class="score-bars">
+          <div class="score-bar-item">
+            <span class="score-bar-label">키워드 매칭</span>
+            <div class="score-bar-track"><div class="score-bar-fill" style="width:92%;background:linear-gradient(90deg,#6c5ce7,#a29bfe)"></div></div>
+            <span class="score-bar-val">92%</span>
+          </div>
+          <div class="score-bar-item">
+            <span class="score-bar-label">가독성</span>
+            <div class="score-bar-track"><div class="score-bar-fill" style="width:80%;background:linear-gradient(90deg,#00b894,#55efc4)"></div></div>
+            <span class="score-bar-val">80%</span>
+          </div>
+          <div class="score-bar-item">
+            <span class="score-bar-label">수치 임팩트</span>
+            <div class="score-bar-track"><div class="score-bar-fill" style="width:76%;background:linear-gradient(90deg,#fdcb6e,#e17055)"></div></div>
+            <span class="score-bar-val">76%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 키워드 현황 -->
+      <div class="keyword-section">
+        <div class="keyword-title">키워드 매칭 현황</div>
+        <div class="keyword-chips">
+          <span class="keyword-chip match">Python ✓</span>
+          <span class="keyword-chip match">SQL ✓</span>
+          <span class="keyword-chip match">데이터 분석 ✓</span>
+          <span class="keyword-chip partial">A/B 테스트 △</span>
+          <span class="keyword-chip missing">Spark ✗</span>
+          <span class="keyword-chip missing">Airflow ✗</span>
+        </div>
+      </div>
+
+      <!-- 이력서 미리보기 -->
+      <div class="resume-preview">
+        <div class="resume-name">홍길동</div>
+        <div class="resume-contact">gilddong@email.com · 010-0000-0000 · github.com/gildong</div>
+
+        <div class="resume-section">
+          <div class="resume-section-title">경력</div>
+          <div class="resume-item-title">ABC 스타트업 — 데이터 엔지니어</div>
+          <div class="resume-item-sub">2024.03 – 2025.02 (1년)</div>
+          <div class="resume-bullet"><span class="highlight">Python·SQL</span> 기반 데이터 파이프라인 설계로 처리 시간 <span class="highlight">40% 단축</span></div>
+          <div class="resume-bullet"><span class="highlight">A/B 테스트</span> 프레임워크 구축, MAU 12% 개선에 기여</div>
+          <div class="resume-bullet">3인 팀 스크럼 리드, 스프린트 달성률 95% 유지</div>
+        </div>
+
+        <div class="resume-section">
+          <div class="resume-section-title">프로젝트</div>
+          <div class="resume-item-title">실시간 추천 시스템 개발</div>
+          <div class="resume-item-sub">개인 프로젝트 · 2023.09</div>
+          <div class="resume-bullet"><span class="highlight">Python</span>·Redis 기반 실시간 상품 추천 엔진 구현</div>
+          <div class="resume-bullet">DAU 5,000명 서비스, 클릭률 23% 향상</div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="action-btn secondary">✏️ 편집</button>
+        <button class="action-btn primary" onclick="show(4)">📥 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━ 화면 5: 버전 관리 ━━━━━━━━━━ -->
+  <div class="phone" id="screen-4">
+    <div class="statusbar">
+      <span class="time">9:50</span>
+      <div class="icons"><span>●●●</span><span>WiFi</span><span>🔋</span></div>
+    </div>
+    <div class="screen">
+      <div class="version-header">
+        <div class="version-header-title">내 이력서함</div>
+        <button class="new-btn" onclick="show(2)">+ 새로 만들기</button>
+      </div>
+
+      <div style="font-size:13px;color:#555;margin-bottom:16px;">총 3개의 이력서 · 마스터 프로필 연동</div>
+
+      <div class="version-cards">
+        <div class="version-card" onclick="show(3)">
+          <div class="version-card-top">
+            <div>
+              <div class="version-company">카카오</div>
+              <div class="version-role">데이터 애널리스트</div>
+            </div>
+            <div class="version-score-badge high">87점</div>
+          </div>
+          <div class="version-tags">
+            <span class="version-tag">Python</span>
+            <span class="version-tag">SQL</span>
+            <span class="version-tag">데이터분석</span>
+          </div>
+          <div class="version-date" style="margin-top:10px">2026.04.10 생성</div>
+        </div>
+
+        <div class="version-card">
+          <div class="version-card-top">
+            <div>
+              <div class="version-company">토스</div>
+              <div class="version-role">프로덕트 매니저</div>
+            </div>
+            <div class="version-score-badge mid">74점</div>
+          </div>
+          <div class="version-tags">
+            <span class="version-tag">기획</span>
+            <span class="version-tag">UX</span>
+            <span class="version-tag">데이터</span>
+          </div>
+          <div class="version-date" style="margin-top:10px">2026.04.15 생성</div>
+        </div>
+
+        <div class="version-card">
+          <div class="version-card-top">
+            <div>
+              <div class="version-company">라인</div>
+              <div class="version-role">백엔드 개발자</div>
+            </div>
+            <div class="version-score-badge high">91점</div>
+          </div>
+          <div class="version-tags">
+            <span class="version-tag">Java</span>
+            <span class="version-tag">Spring</span>
+            <span class="version-tag">MSA</span>
+          </div>
+          <div class="version-date" style="margin-top:10px">2026.04.20 생성</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="bottom-nav-item active">
+        <span>📄</span><p>이력서함</p>
+      </div>
+      <div class="bottom-nav-item">
+        <span>👤</span><p>내 프로필</p>
+      </div>
+      <div class="bottom-nav-item">
+        <span>🔔</span><p>알림</p>
+      </div>
+      <div class="bottom-nav-item">
+        <span>⚙️</span><p>설정</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="screen-hint">상단 버튼으로 화면을 전환하거나, 화면 내 버튼을 클릭해 흐름을 체험하세요.</div>
+
+<script>
+  function show(idx) {
+    document.querySelectorAll('.phone').forEach((p, i) => p.classList.toggle('active', i === idx));
+    document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  }
+</script>
+</body>
+</html>
